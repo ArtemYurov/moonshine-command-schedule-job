@@ -59,9 +59,13 @@ class CommandScheduleJob extends Model
         }
 
         // A non-schedulable service keeps its row but can never carry an enabled
-        // schedule — gracefully extinguish any previously enabled cron.
+        // schedule — gracefully extinguish any previously enabled cron. Frequency is
+        // cleared too: the admin list shows the toggle and "every N" for any row
+        // with a frequency, so a stale value would advertise a schedule that never runs.
         if ($service instanceof CommandScheduleJobService && !$service->isSchedulable()) {
             $data['schedule_enabled'] = false;
+            $data['frequency'] = null;
+            $data['frequency_args'] = null;
         }
 
         return self::updateOrCreate(

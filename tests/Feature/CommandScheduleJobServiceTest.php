@@ -96,6 +96,23 @@ class CommandScheduleJobServiceTest extends TestCase
         $this->assertFalse($refreshed->schedule_enabled);
     }
 
+    public function test_non_schedulable_service_has_no_frequency(): void
+    {
+        // The fixture declares 'daily' in code, yet a non-schedulable row must not
+        // carry it: the admin list would show a schedule that never runs.
+        $config = CommandScheduleJob::findOrCreateForService(DummyNonSchedulableService::class);
+        $this->assertNull($config->frequency);
+
+        // A frequency left over from when the service was schedulable is cleared
+        // on the next pass as well.
+        $config->update(['frequency' => 'everyFiveMinutes', 'frequency_args' => ['x']]);
+
+        $refreshed = CommandScheduleJob::findOrCreateForService(DummyNonSchedulableService::class);
+
+        $this->assertNull($refreshed->frequency);
+        $this->assertNull($refreshed->frequency_args);
+    }
+
     public function test_non_schedulable_service_does_not_register_schedule(): void
     {
         // Even with schedule_enabled = true, $schedulable = false must block cron registration.
