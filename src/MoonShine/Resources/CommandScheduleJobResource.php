@@ -10,12 +10,15 @@ use Exception;
 use Illuminate\Support\Facades\Log;
 use ArtemYurov\CommandScheduleJob\Models\CommandScheduleJob;
 use ArtemYurov\CommandScheduleJob\CommandScheduleJobService;
+use ArtemYurov\CommandScheduleJob\MoonShine\Pages\CommandScheduleJobIndexPage;
 use ArtemYurov\CommandScheduleJob\Support\FrequencyHelper;
 use DateTimeZone;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Carbon;
 use MoonShine\Contracts\UI\ComponentContract;
 use MoonShine\Contracts\UI\FieldContract;
+use MoonShine\Crud\Contracts\Page\DetailPageContract;
+use MoonShine\Crud\Contracts\Page\FormPageContract;
 use MoonShine\Laravel\Resources\ModelResource;
 use MoonShine\Support\Enums\SortDirection;
 use MoonShine\Support\ListOf;
@@ -73,7 +76,7 @@ class CommandScheduleJobResource extends ModelResource
                     ->canSee(fn($ctx) => empty($ctx->getData()?->getOriginal()->frequency)),
             ]),
             Text::make(__('command-schedule-job::messages.resource.frequency'), 'frequency')
-                ->changePreview(fn($value, Text $field) => $value ? $this->formatTwoLineDisplay($this->getDefaultDescription($value) ?: '—', $this->formatFrequencyArgs($field->getData()?->getOriginal()->frequency_args)) : ''),
+                ->changePreview(fn($value, Text $field) => $value ? $this->formatFrequencyPreview($field->getData()?->getOriginal()) : ''),
             Date::make(__('command-schedule-job::messages.resource.last_run'), 'last_run_at')
                 ->withTime()
                 ->changePreview(fn($value) => $this->formatDateTimeWithBreak($value)),
@@ -101,7 +104,7 @@ class CommandScheduleJobResource extends ModelResource
                     ->canSee(fn() => $this->isScheduleVisible()),
                 Select::make(__('command-schedule-job::messages.resource.frequency'), 'frequency')
                     ->searchable()
-                    ->options($this->getFrequencyOptions())
+                    ->options(fn() => $this->getFrequencyOptions())
                     ->canSee(fn() => $this->isScheduleVisible()),
                 Json::make(__('command-schedule-job::messages.resource.arguments'), 'frequency_args')
                     ->onlyValue()
@@ -186,28 +189,41 @@ class CommandScheduleJobResource extends ModelResource
         }
     }
 
+    protected function pages(): array
+    {
+        return [
+            CommandScheduleJobIndexPage::class,
+            FormPageContract::class,
+            DetailPageContract::class,
+        ];
+    }
+
     protected function getFrequencyOptions(): array
     {
-        $options = [];
-        $frequencyInfos = FrequencyHelper::getFrequencyInfo();
+        $options = FrequencyHelper::getOptions();
+        $current = $this->getItem()?->frequency;
 
-        foreach ($frequencyInfos as $methodName => $frequencyInfo) {
-            $description = $this->getDefaultDescription($methodName);
-
-            if ($description) {
-                $paramCount = $frequencyInfo['count'];
-                $params = $frequencyInfo['params'] ?? [];
-
-                if ($paramCount > 0) {
-                    $paramsList = implode(', ', $params);
-                    $options[$methodName] = "[{$methodName}] " . $description . " ({$paramsList})";
-                } else {
-                    $options[$methodName] = "[{$methodName}] " . $description;
-                }
-            }
+        // An unknown stored value must stay visible, otherwise the select shows the first option instead
+        if ($current !== null && !isset($options[$current])) {
+            $options[$current] = '⚠ ' . FrequencyHelper::validateFrequencyArgs($current, []);
         }
 
         return $options;
+    }
+
+    private function formatFrequencyPreview(CommandScheduleJob $item): string
+    {
+        if ($error = $item->getScheduleError()) {
+            return $this->formatTwoLineDisplay(
+                "<span style='color: #dc2626;'>⚠ " . e($error) . '</span>',
+                e("[{$item->frequency}] " . $this->formatFrequencyArgs($item->frequency_args)),
+            );
+        }
+
+        return $this->formatTwoLineDisplay(
+            $this->getDefaultDescription($item->frequency) ?: "[{$item->frequency}]",
+            $this->formatFrequencyArgs($item->frequency_args),
+        );
     }
 
     private function formatServiceDisplay(string $serviceClass, ?CommandScheduleJob $item): string
@@ -351,10 +367,7 @@ class CommandScheduleJobResource extends ModelResource
 
     protected function getDefaultDescription(string $methodName): ?string
     {
-        $key = "command-schedule-job::messages.frequency.{$methodName}";
-        $translated = __($key);
-
-        return $translated !== $key ? $translated : null;
+        return FrequencyHelper::getDescription($methodName);
     }
 
 
@@ -364,7 +377,7 @@ class CommandScheduleJobResource extends ModelResource
             return '';
         }
 
-        if (!$item->schedule_enabled) {
+        if (!$item->schedule_enabled || $item->getScheduleError()) {
             return '—';
         }
 

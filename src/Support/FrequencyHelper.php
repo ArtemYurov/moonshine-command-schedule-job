@@ -6,6 +6,9 @@ use Illuminate\Console\Scheduling\ManagesFrequencies;
 
 class FrequencyHelper
 {
+    /** Public ManagesFrequencies methods that are modifiers or aliases, not a schedule on their own */
+    private const NOT_FREQUENCIES = ['cron', 'between', 'unlessBetween', 'at', 'days', 'timezone'];
+
     public static function getFrequencyInfo(?string $frequency = null): array|null
     {
         static $allFrequencies = null;
@@ -21,13 +24,13 @@ class FrequencyHelper
                     continue;
                 }
 
-                if (!in_array($methodName, ['cron', 'between', 'unlessBetween'])) {
-                    $paramCount = $method->getNumberOfParameters();
+                if (!in_array($methodName, self::NOT_FREQUENCIES)) {
+                    $paramCount = $method->isVariadic() ? PHP_INT_MAX : $method->getNumberOfParameters();
                     $requiredParamCount = $method->getNumberOfRequiredParameters();
                     $params = [];
 
                     foreach ($method->getParameters() as $parameter) {
-                        $paramInfo = '$' . $parameter->getName();
+                        $paramInfo = ($parameter->isVariadic() ? '...$' : '$') . $parameter->getName();
                         if ($parameter->isDefaultValueAvailable()) {
                             $defaultValue = $parameter->getDefaultValue();
                             if (is_string($defaultValue)) {
@@ -77,5 +80,39 @@ class FrequencyHelper
                 'actual' => $actualCount,
             ])
             : null;
+    }
+
+    public static function getDescription(string $frequency): ?string
+    {
+        $key = "command-schedule-job::messages.frequency.{$frequency}";
+        $translated = __($key);
+
+        return $translated !== $key ? $translated : null;
+    }
+
+    /**
+     * Select options for every frequency; one without a translation is labeled by its method name.
+     *
+     * @return array<string, string>
+     */
+    public static function getOptions(): array
+    {
+        $options = [];
+
+        foreach (self::getFrequencyInfo() as $frequency => $info) {
+            $label = "[{$frequency}]";
+
+            if ($description = self::getDescription($frequency)) {
+                $label .= " {$description}";
+            }
+
+            if ($info['params']) {
+                $label .= ' (' . implode(', ', $info['params']) . ')';
+            }
+
+            $options[$frequency] = $label;
+        }
+
+        return $options;
     }
 }

@@ -83,4 +83,13 @@ class CommandScheduleJobModelTest extends TestCase
 
         $this->assertTrue($schedule->schedule_enabled);
     }
+
+    public function test_schedule_error(): void
+    {
+        $this->assertNull((new CommandScheduleJob(['frequency' => 'hourlyAt', 'frequency_args' => [40]]))->getScheduleError());
+        $this->assertNull((new CommandScheduleJob(['frequency' => null]))->getScheduleError());
+
+        $this->assertNotNull((new CommandScheduleJob(['frequency' => 'everySecond', 'frequency_args' => [45]]))->getScheduleError());
+        $this->assertNotNull((new CommandScheduleJob(['frequency' => 'nonExistent']))->getScheduleError());
+    }
 }

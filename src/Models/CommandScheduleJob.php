@@ -4,6 +4,7 @@ namespace ArtemYurov\CommandScheduleJob\Models;
 
 use ArtemYurov\CommandScheduleJob\CommandScheduleJobService;
 use ArtemYurov\CommandScheduleJob\CommandScheduleJobServiceRegistry;
+use ArtemYurov\CommandScheduleJob\Support\FrequencyHelper;
 use Illuminate\Database\Eloquent\Model;
 use Carbon\Carbon;
 
@@ -31,6 +32,16 @@ class CommandScheduleJob extends Model
         'last_run_at' => 'datetime',
         'should_be_unique_job' => 'boolean',
     ];
+
+    /**
+     * Why the stored schedule cannot be registered, or null when it is valid or absent.
+     */
+    public function getScheduleError(): ?string
+    {
+        return $this->frequency
+            ? FrequencyHelper::validateFrequencyArgs($this->frequency, $this->frequency_args ?? [])
+            : null;
+    }
 
     public function updateLastRunAt(?Carbon $lastRun = null): void
     {

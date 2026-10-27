@@ -87,4 +87,48 @@ class FrequencyValidationTest extends TestCase
         $this->assertArrayNotHasKey('between', $frequencies);
         $this->assertArrayNotHasKey('unlessBetween', $frequencies);
     }
+
+    public function test_excludes_modifiers_aliases_and_non_public_methods(): void
+    {
+        $frequencies = FrequencyHelper::getFrequencyInfo();
+
+        $this->assertArrayNotHasKey('at', $frequencies);
+        $this->assertArrayNotHasKey('days', $frequencies);
+        $this->assertArrayNotHasKey('timezone', $frequencies);
+        $this->assertArrayNotHasKey('repeatEvery', $frequencies);
+        $this->assertArrayNotHasKey('spliceIntoPosition', $frequencies);
+    }
+
+    public function test_hourly_at_takes_a_minute(): void
+    {
+        $this->assertNull(FrequencyHelper::validateFrequencyArgs('hourlyAt', [40]));
+        $this->assertNotNull(FrequencyHelper::validateFrequencyArgs('everySecond', [45]));
+    }
+
+    public function test_variadic_frequency_accepts_any_number_of_args(): void
+    {
+        $this->assertNull(FrequencyHelper::validateFrequencyArgs('daysOfMonth', [1, 15, 28]));
+        $this->assertSame('[daysOfMonth] On specified days of month (...$days)', FrequencyHelper::getOptions()['daysOfMonth']);
+    }
+
+    public function test_options_cover_every_frequency(): void
+    {
+        $this->assertSame(
+            array_keys(FrequencyHelper::getFrequencyInfo()),
+            array_keys(FrequencyHelper::getOptions())
+        );
+        $this->assertSame('[hourlyAt] Hourly at specified minute ($offset)', FrequencyHelper::getOptions()['hourlyAt']);
+    }
+
+    public function test_option_without_translation_is_labeled_by_method_name(): void
+    {
+        $this->app->setLocale('xx');
+        $this->app['translator']->setFallback('xx');
+
+        $options = FrequencyHelper::getOptions();
+
+        $this->assertNull(FrequencyHelper::getDescription('hourlyAt'));
+        $this->assertSame('[hourlyAt] ($offset)', $options['hourlyAt']);
+        $this->assertSame('[daily]', $options['daily']);
+    }
 }
