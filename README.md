@@ -216,7 +216,7 @@ return [
 | Package | What it enables |
 |---------|----------------|
 | `laravel/horizon` | Queue-based job search and management |
-| `artemyurov/moonshine-db-joblog` | PID-based precise job termination, and the JobLog-backed overlap middleware |
+| `artemyurov/moonshine-db-joblog` | PID-based precise job termination, and the JobLog-backed overlap middleware (requires 2.0+) |
 | `ext-posix` | PID-based process termination, and skipping stale `PROCESSING` records in the dispatch guard |
 
 Core functionality works without these. Job deduplication and termination are enhanced when installed.

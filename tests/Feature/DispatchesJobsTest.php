@@ -42,14 +42,14 @@ class DispatchesJobsTest extends TestCase
         $this->assertEquals([], $tags);
     }
 
-    public function test_get_active_jobs_returns_empty_without_joblog_and_horizon(): void
+    public function test_get_active_jobs_returns_empty_for_non_loggable_job_without_horizon(): void
     {
         $activeJobs = $this->callProtected($this->service, 'getActiveJobsByTags', [['dummy-job']]);
 
         $this->assertTrue($activeJobs->isEmpty());
     }
 
-    public function test_has_moonshine_db_joblog_trait_returns_false_without_package(): void
+    public function test_has_moonshine_db_joblog_trait_returns_false_for_non_loggable_job(): void
     {
         $result = $this->callProtected($this->service, 'hasMoonshineDbJobLogTrait');
 
@@ -95,12 +95,12 @@ class DispatchesJobsTest extends TestCase
     {
         Bus::fake();
 
-        // Code-only flag: the DB has no say in it any more.
+        // Code-only flag: the DB has no say in it.
         $service = $this->app->make(DummyJobService::class)->setWithoutOverlappingJob(true);
 
         $this->callProtected($service, 'dispatchJob');
 
-        // db-joblog package is absent in testbench → the native fallback middleware is used
+        // DummyJob is not Loggable → the native middleware is used
         Bus::assertDispatched(DummyJob::class, function (DummyJob $job) {
             return collect($job->middleware ?? [])
                 ->contains(fn ($m) => $m instanceof \Illuminate\Queue\Middleware\WithoutOverlapping);
@@ -119,7 +119,7 @@ class DispatchesJobsTest extends TestCase
         });
     }
 
-    public function test_resolve_overlap_middleware_falls_back_to_native_without_joblog(): void
+    public function test_resolve_overlap_middleware_falls_back_to_native_for_non_loggable_job(): void
     {
         $job = new DummyJob();
 
@@ -186,7 +186,7 @@ class DispatchesJobsTest extends TestCase
         Bus::fake();
 
         // Overlap middleware must be attached for ALL dispatches, sync included —
-        // there is no !dispatchSync branch anymore.
+        // there is no !dispatchSync branch.
         $service = $this->app->make(DummyJobService::class)->setWithoutOverlappingJob(true);
         $service->setDispatchSync(true);
 

@@ -236,9 +236,7 @@ trait DispatchesJobs
      *
      * The branch decides only the class and the key; both share the native fluent
      * contract (JobLogWithoutOverlapping extends WithoutOverlapping), so the settings
-     * are applied once, after it. Keeping expireAfter() inside the native branch used
-     * to be correct — the JobLog variant had no TTL at all — but now it would silently
-     * ignore $withoutOverlappingJobExpiresAfter for every Loggable job.
+     * are applied once, after it — a branch-local expireAfter() would skip the other class.
      */
     protected function resolveOverlapMiddleware(object $job): object
     {
@@ -293,7 +291,7 @@ trait DispatchesJobs
      */
     protected function getActiveJobsByTags(array $tags): Collection
     {
-        if ($this->hasMoonshineDbJobLogTrait() && class_exists(\ArtemYurov\JobLog\Models\JobLog::class)) {
+        if ($this->hasMoonshineDbJobLogTrait() && class_exists(\ArtemYurov\JobLog\Database\JobLogModelResolver::class)) {
             return $this->getActiveJobsViaMoonshineDbJobLog($tags);
         }
 
@@ -311,15 +309,16 @@ trait DispatchesJobs
      */
     protected function getActiveJobsViaMoonshineDbJobLog(array $tags): Collection
     {
-        $query = \ArtemYurov\JobLog\Models\JobLog::where('job_class', $this->jobClass)
+        $query = \ArtemYurov\JobLog\Database\JobLogModelResolver::log()::where('job_class', $this->jobClass)
             ->whereIn('status', [
                 \ArtemYurov\JobLog\Enums\JobLogStatus::QUEUED,
                 \ArtemYurov\JobLog\Enums\JobLogStatus::PROCESSING,
             ])
             ->where('queued_at', '>=', now()->subSeconds($this->getShouldBeUniqueJobExpiresAfter()));
 
-        foreach ($tags as $tag) {
-            $query->whereJsonContains('tags', $tag);
+        // An empty tag set must not reach withAllTags(): on MongoDB an empty $all matches nothing.
+        if ($tags !== []) {
+            $query->withAllTags($tags);
         }
 
         // A killed worker writes no final status, so a PROCESSING row can outlive the

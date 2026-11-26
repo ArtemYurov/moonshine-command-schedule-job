@@ -216,7 +216,7 @@ return [
 | Пакет | Что даёт |
 |-------|----------|
 | `laravel/horizon` | Поиск и управление Job в очереди |
-| `artemyurov/moonshine-db-joblog` | Точное завершение Job по PID и JobLog-вариант overlap-middleware |
+| `artemyurov/moonshine-db-joblog` | Точное завершение Job по PID и JobLog-вариант overlap-middleware (требуется 2.0+) |
 | `ext-posix` | Завершение процессов по PID и отбрасывание протухших записей в dispatch-guard |
 
 Базовая функциональность работает и без них. С ними дедупликация и завершение Job работают точнее.

@@ -11,7 +11,7 @@ readonly class JobInfo
         public string $jobUuid,
         public JobStatus $status,
         public string $connection,
-        public string $queue,
+        public ?string $queue,
         public ?int $pid = null,
         public ?Carbon $queuedAt = null,
         public ?Carbon $startedAt = null,

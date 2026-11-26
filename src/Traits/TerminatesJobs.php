@@ -82,7 +82,7 @@ trait TerminatesJobs
         }
     }
 
-    protected function deleteHorizonJobByUuid(string $uuid, string $queue): void
+    protected function deleteHorizonJobByUuid(string $uuid, ?string $queue): void
     {
         $purged = Redis::connection('horizon')->eval(
             $this->luaPurgeUuidScript(),

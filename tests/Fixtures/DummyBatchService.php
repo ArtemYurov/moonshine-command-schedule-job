@@ -19,7 +19,7 @@ class DummyBatchService extends CommandScheduleJobService
         //
     }
 
-    /** The real lookup is always empty without joblog/Horizon; only emptiness matters. */
+    /** Without a Loggable job and Horizon the real lookup is always empty; only emptiness matters. */
     protected function getActiveJobsByTags(array $tags): Collection
     {
         foreach ($this->busyItems as $item) {
