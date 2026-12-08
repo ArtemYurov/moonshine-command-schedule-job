@@ -23,6 +23,8 @@ abstract class TestCase extends BaseTestCase
             'prefix' => '',
         ]);
 
+        // Tests run in APP_ENV=testing: register in every environment unless a test narrows it.
+        $app['config']->set('command-schedule-job.schedule_environments', []);
         $app['config']->set('command-schedule.discovery.paths', []);
         $app['config']->set('command-schedule.discovery.namespaces', []);
     }

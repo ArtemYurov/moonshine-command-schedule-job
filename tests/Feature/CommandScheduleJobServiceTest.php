@@ -74,33 +74,39 @@ class CommandScheduleJobServiceTest extends TestCase
         $this->assertGreaterThan($before, count($schedule->events()));
     }
 
-    public function test_schedule_runs_only_in_configured_environments(): void
+    public function test_schedule_is_registered_only_in_configured_environments(): void
     {
+        config(['command-schedule-job.schedule_environments' => ['production']]);
         $config = CommandScheduleJob::findOrCreateForService(DummyScheduleService::class);
-        $config->update(['schedule_enabled' => true, 'frequency' => 'everyMinute']);
-
-        $this->callProtected($this->app->make(DummyScheduleService::class), 'registerSchedule');
+        $config->update(['schedule_enabled' => true]);
         $schedule = $this->app->make(Schedule::class);
 
-        // dueEvents() — ровно то, что берёт schedule:run: вне production запись есть, но не запускается.
-        $this->app['env'] = 'production';
-        $this->assertCount(1, $schedule->dueEvents($this->app));
-
-        // Не production последним: откат миграций в teardown в production требует подтверждения.
         $this->app['env'] = 'local';
-        $this->assertCount(0, $schedule->dueEvents($this->app));
+        $before = count($schedule->events());
+        $this->callProtected($this->app->make(DummyScheduleService::class), 'registerSchedule');
+        $this->assertCount($before, $schedule->events());
+
+        // production последним не ставим: откат миграций в teardown в production требует подтверждения.
+        $this->app['env'] = 'production';
+        $this->callProtected($this->app->make(DummyScheduleService::class), 'registerSchedule');
+        $this->assertCount($before + 1, $schedule->events());
+
+        $this->app['env'] = 'testing';
     }
 
-    public function test_empty_schedule_environments_run_everywhere(): void
+    public function test_empty_schedule_environments_register_everywhere(): void
     {
         config(['command-schedule-job.schedule_environments' => []]);
         $config = CommandScheduleJob::findOrCreateForService(DummyScheduleService::class);
         $config->update(['schedule_enabled' => true]);
+        $schedule = $this->app->make(Schedule::class);
+        $before = count($schedule->events());
 
+        $this->app['env'] = 'local';
         $this->callProtected($this->app->make(DummyScheduleService::class), 'registerSchedule');
-        $event = last($this->app->make(Schedule::class)->events());
+        $this->assertCount($before + 1, $schedule->events());
 
-        $this->assertTrue($event->runsInEnvironment('local'));
+        $this->app['env'] = 'testing';
     }
 
     public function test_non_schedulable_service_creates_disabled_row(): void

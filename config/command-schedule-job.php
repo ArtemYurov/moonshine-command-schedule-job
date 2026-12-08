@@ -52,9 +52,9 @@ return [
     | Schedule Environments
     |--------------------------------------------------------------------------
     |
-    | Environments (APP_ENV) in which scheduled services run. Elsewhere the cron
-    | entry is still registered (visible in schedule:list) but schedule:run skips
-    | it, so a local copy of a production database never runs production jobs.
+    | Environments (APP_ENV) in which scheduled services are registered. Elsewhere
+    | nothing is registered (schedule:list stays accurate), so a local copy of a
+    | production database never runs production jobs.
     | Manual `php artisan <command>` works in every environment.
     | Comma-separated in the env variable; empty value — every environment.
     |

@@ -199,7 +199,7 @@ return [
 ];
 ```
 
-> **Added in 2.3.0.** `schedule_environments` (env `COMMAND_SCHEDULE_JOB_SCHEDULE_ENVIRONMENTS`, comma-separated) limits scheduled runs to the listed `APP_ENV` values, `production` by default. Elsewhere the entry is still registered and shown by `schedule:list`, but `schedule:run` skips it — a local copy of a production database does not run production jobs. Manual `php artisan <command>` works everywhere. An empty value restores the previous behaviour (every environment).
+> **Added in 2.3.0.** `schedule_environments` (env `COMMAND_SCHEDULE_JOB_SCHEDULE_ENVIRONMENTS`, comma-separated) limits the schedule to the listed `APP_ENV` values, `production` by default. Elsewhere nothing is registered, so `schedule:list` shows only what runs in this environment — a local copy of a production database does not run production jobs. Manual `php artisan <command>` works everywhere. An empty value registers in every environment.
 
 > **Dropped in 2.1.0.** The `without_overlapping_job` column is gone; `$withoutOverlappingJob` is
 > now read from code only. Every other knob of the mechanism already lived there, so the column

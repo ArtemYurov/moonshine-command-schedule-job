@@ -19,6 +19,12 @@ trait RegistersSchedule
             return;
         }
 
+        // Outside the configured environments nothing is registered: schedule:list shows what runs here.
+        $environments = config('command-schedule-job.schedule_environments', ['production']);
+        if ($environments !== [] && !app()->environment($environments)) {
+            return;
+        }
+
         $scheduleConfig = $this->getScheduleConfig();
 
         if (!$scheduleConfig || !$scheduleConfig->schedule_enabled)
@@ -46,8 +52,7 @@ trait RegistersSchedule
 
         app(Schedule::class)
             ->command($command)
-            ->{$frequency}(...$frequencyArgs)
-            ->environments(config('command-schedule-job.schedule_environments', ['production']));
+            ->{$frequency}(...$frequencyArgs);
     }
 
     protected function getScheduleConfig(): ?CommandScheduleJob
