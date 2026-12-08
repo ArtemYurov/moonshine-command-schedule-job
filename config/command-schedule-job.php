@@ -49,6 +49,24 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Schedule Environments
+    |--------------------------------------------------------------------------
+    |
+    | Environments (APP_ENV) in which scheduled services run. Elsewhere the cron
+    | entry is still registered (visible in schedule:list) but schedule:run skips
+    | it, so a local copy of a production database never runs production jobs.
+    | Manual `php artisan <command>` works in every environment.
+    | Comma-separated in the env variable; empty value — every environment.
+    |
+    */
+
+    'schedule_environments' => array_values(array_filter(array_map(
+        'trim',
+        explode(',', (string) env('COMMAND_SCHEDULE_JOB_SCHEDULE_ENVIRONMENTS', 'production')),
+    ))),
+
+    /*
+    |--------------------------------------------------------------------------
     | Default Should Be Unique Job Expires After
     |--------------------------------------------------------------------------
     |

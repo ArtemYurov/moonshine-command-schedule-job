@@ -186,6 +186,8 @@ return [
         'namespaces' => ['App\\Services'],
     ],
     'table' => 'command_schedule_jobs',
+    // APP_ENV values where scheduled services run; [] — every environment.
+    'schedule_environments' => ['production'],   // env COMMAND_SCHEDULE_JOB_SCHEDULE_ENVIRONMENTS
     // How old an active job may be before the dispatch guard ignores it (from queued_at).
     'default_should_be_unique_job_expires_after' => 3 * 60 * 60,   // 3 hours
     // Overlap middleware release delay (seconds) in serialize mode.
@@ -196,6 +198,8 @@ return [
     'default_without_overlapping_job_expires_after' => 60 * 60,  // 1 hour
 ];
 ```
+
+> **Добавлено в 2.3.0.** `schedule_environments` (env `COMMAND_SCHEDULE_JOB_SCHEDULE_ENVIRONMENTS`, через запятую) ограничивает запуск по расписанию перечисленными значениями `APP_ENV`, по умолчанию — `production`. В остальных окружениях запись регистрируется и видна в `schedule:list`, но `schedule:run` её пропускает — локальная копия боевой БД не запускает боевые задачи. Ручной `php artisan <команда>` работает везде. Пустое значение возвращает прежнее поведение (все окружения).
 
 > **Удалено в 2.1.0.** Колонки `without_overlapping_job` больше нет, `$withoutOverlappingJob`
 > читается только из кода. Остальные ручки механизма и так жили там, поэтому в БД оставался

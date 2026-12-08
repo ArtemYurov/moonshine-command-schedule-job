@@ -46,7 +46,8 @@ trait RegistersSchedule
 
         app(Schedule::class)
             ->command($command)
-            ->{$frequency}(...$frequencyArgs);
+            ->{$frequency}(...$frequencyArgs)
+            ->environments(config('command-schedule-job.schedule_environments', ['production']));
     }
 
     protected function getScheduleConfig(): ?CommandScheduleJob

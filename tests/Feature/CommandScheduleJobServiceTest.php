@@ -74,6 +74,35 @@ class CommandScheduleJobServiceTest extends TestCase
         $this->assertGreaterThan($before, count($schedule->events()));
     }
 
+    public function test_schedule_runs_only_in_configured_environments(): void
+    {
+        $config = CommandScheduleJob::findOrCreateForService(DummyScheduleService::class);
+        $config->update(['schedule_enabled' => true, 'frequency' => 'everyMinute']);
+
+        $this->callProtected($this->app->make(DummyScheduleService::class), 'registerSchedule');
+        $schedule = $this->app->make(Schedule::class);
+
+        // dueEvents() — ровно то, что берёт schedule:run: вне production запись есть, но не запускается.
+        $this->app['env'] = 'production';
+        $this->assertCount(1, $schedule->dueEvents($this->app));
+
+        // Не production последним: откат миграций в teardown в production требует подтверждения.
+        $this->app['env'] = 'local';
+        $this->assertCount(0, $schedule->dueEvents($this->app));
+    }
+
+    public function test_empty_schedule_environments_run_everywhere(): void
+    {
+        config(['command-schedule-job.schedule_environments' => []]);
+        $config = CommandScheduleJob::findOrCreateForService(DummyScheduleService::class);
+        $config->update(['schedule_enabled' => true]);
+
+        $this->callProtected($this->app->make(DummyScheduleService::class), 'registerSchedule');
+        $event = last($this->app->make(Schedule::class)->events());
+
+        $this->assertTrue($event->runsInEnvironment('local'));
+    }
+
     public function test_non_schedulable_service_creates_disabled_row(): void
     {
         // The row must still be created (never null) — $schedulable is a capability

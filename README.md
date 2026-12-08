@@ -186,6 +186,8 @@ return [
         'namespaces' => ['App\\Services'],
     ],
     'table' => 'command_schedule_jobs',
+    // APP_ENV values where scheduled services run; [] — every environment.
+    'schedule_environments' => ['production'],   // env COMMAND_SCHEDULE_JOB_SCHEDULE_ENVIRONMENTS
     // How old an active job may be before the dispatch guard ignores it (from queued_at).
     'default_should_be_unique_job_expires_after' => 3 * 60 * 60,   // 3 hours
     // Overlap middleware release delay (seconds) in serialize mode.
@@ -196,6 +198,8 @@ return [
     'default_without_overlapping_job_expires_after' => 60 * 60,  // 1 hour
 ];
 ```
+
+> **Added in 2.3.0.** `schedule_environments` (env `COMMAND_SCHEDULE_JOB_SCHEDULE_ENVIRONMENTS`, comma-separated) limits scheduled runs to the listed `APP_ENV` values, `production` by default. Elsewhere the entry is still registered and shown by `schedule:list`, but `schedule:run` skips it — a local copy of a production database does not run production jobs. Manual `php artisan <command>` works everywhere. An empty value restores the previous behaviour (every environment).
 
 > **Dropped in 2.1.0.** The `without_overlapping_job` column is gone; `$withoutOverlappingJob` is
 > now read from code only. Every other knob of the mechanism already lived there, so the column
