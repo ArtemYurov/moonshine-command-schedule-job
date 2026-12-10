@@ -73,10 +73,14 @@ abstract class CommandScheduleJobService
     // Execution
     // ──────────────────────────────────────────────
 
-    public function execute(array $params = []): void
+    /**
+     * @return int|null exit code returned by handle(); null when handle() is void
+     */
+    public function execute(array $params = [])
     {
         $this->updateScheduleRunTimes();
-        $this->handle($params);
+
+        return $this->handle($params);
     }
 
     /**
@@ -84,8 +88,13 @@ abstract class CommandScheduleJobService
      *
      * Override this method to implement custom logic.
      * Default implementation dispatches $jobClass if configured.
+     *
+     * The return type is left open so that overrides declared `: void` stay valid;
+     * an override may declare `: int` and return the command's exit code.
+     *
+     * @return int|void exit code of the command; nothing means success
      */
-    protected function handle(array $params = []): void
+    protected function handle(array $params = [])
     {
         if ($this->jobClass) {
             $this->dispatchJob();

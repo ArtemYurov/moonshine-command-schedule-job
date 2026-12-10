@@ -3,6 +3,7 @@
 namespace ArtemYurov\CommandScheduleJob\Tests\Feature;
 
 use ArtemYurov\CommandScheduleJob\Models\CommandScheduleJob;
+use ArtemYurov\CommandScheduleJob\Tests\Fixtures\DummyExitCodeService;
 use ArtemYurov\CommandScheduleJob\Tests\Fixtures\DummyScheduleService;
 use ArtemYurov\CommandScheduleJob\Tests\Fixtures\DummyNoFrequencyService;
 use ArtemYurov\CommandScheduleJob\Tests\Fixtures\DummyNonSchedulableService;
@@ -29,6 +30,21 @@ class CommandScheduleJobServiceTest extends TestCase
         $this->service->execute();
 
         $this->assertTrue($this->service->handled);
+    }
+
+    public function test_command_exits_with_code_returned_by_handle(): void
+    {
+        $this->app->bind(DummyExitCodeService::class);
+        $this->app->make(DummyExitCodeService::class)->registerCommands();
+
+        $this->artisan('test:exit-code')->assertExitCode(2);
+    }
+
+    public function test_command_with_void_handle_exits_with_zero(): void
+    {
+        $this->service->registerCommands();
+
+        $this->artisan('test:dummy')->assertExitCode(0);
     }
 
     public function test_execute_updates_last_run_at(): void

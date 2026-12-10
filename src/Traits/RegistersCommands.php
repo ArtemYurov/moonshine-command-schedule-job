@@ -36,9 +36,13 @@ trait RegistersCommands
                 $service->setForceRun($this->option('force'));
             }
 
-            $service->execute($params);
+            $exitCode = (int) $service->execute($params);
 
-            $this->info(__('command-schedule-job::messages.console.service_completed'));
+            if ($exitCode === Command::SUCCESS) {
+                $this->info(__('command-schedule-job::messages.console.service_completed'));
+            }
+
+            return $exitCode;
         })->describe($this->getCommandDescription());
     }
 

@@ -3,6 +3,7 @@
 namespace {{ namespace }};
 
 use ArtemYurov\CommandScheduleJob\CommandScheduleJobService;
+use Illuminate\Console\Command;
 
 class {{ class }} extends CommandScheduleJobService
 {
@@ -28,9 +29,9 @@ class {{ class }} extends CommandScheduleJobService
     protected ?string $jobClass = {{ jobClass }};
 
     /**
-     * Handle the service execution.
+     * Handle the service execution. The returned value is the command's exit code.
      */
-    protected function handle(array $params = []): void
+    protected function handle(array $params = []): int
     {
         //
 
@@ -39,5 +40,7 @@ class {{ class }} extends CommandScheduleJobService
             // $this->dispatchJob($model, $data);
             $this->dispatchJob();
         }
+
+        return Command::SUCCESS;
     }
 }

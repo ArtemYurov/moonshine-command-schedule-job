@@ -35,6 +35,8 @@ class SyncAccountData extends CommandScheduleJobService
 php artisan sync:account-data --account-id=42
 ```
 
+> То, что вернул `handle()`, становится кодом выхода команды: `return Command::FAILURE;` (или `Command::INVALID`) помечает запуск неуспешным для shell, CI и `onFailure()` планировщика. `handle()` с `void` завершается с кодом 0, как раньше. В базовом классе тип возврата не указан, поэтому существующие переопределения с `: void` продолжают работать; в своих сервисах объявляйте `: int`.
+
 
 ---
 

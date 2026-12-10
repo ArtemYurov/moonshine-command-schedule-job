@@ -35,6 +35,8 @@ class SyncAccountData extends CommandScheduleJobService
 php artisan sync:account-data --account-id=42
 ```
 
+> Whatever `handle()` returns becomes the command's exit code: `return Command::FAILURE;` (or `Command::INVALID`) marks the run as failed for the shell, CI and the scheduler's `onFailure()`. A `void` handle exits with 0, as before. The base class leaves the return type open, so existing `: void` overrides keep working; declare `: int` in your own.
+
 
 ---
 
